@@ -1,0 +1,25 @@
+#!/usr/bin/bash
+#
+# Runs as root after setup. Confirms the seeded Chrome binary launches with all
+# its shared libraries resolved; a missing library surfaces here rather than on
+# the first browser call.
+BIN="${SDK}/chrome/chrome"
+
+if [ ! -x "$BIN" ]; then
+    workshopctl set-health error "Chrome binary missing at $BIN"
+    exit 0
+fi
+
+missing=$(ldd "$BIN" 2>/dev/null | awk '/not found/{print $1}')
+if [ -n "$missing" ]; then
+    workshopctl set-health error "Chrome has unresolved libraries: $(echo $missing)"
+    exit 0
+fi
+
+if ! version=$("$BIN" --version 2>&1); then
+    workshopctl set-health error "Chrome failed to launch: $version"
+    exit 0
+fi
+
+echo -n "PUPPETEER_EXECUTABLE_PATH=$BIN ($version)"
+workshopctl set-health okay

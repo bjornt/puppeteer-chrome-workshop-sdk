@@ -1,0 +1,23 @@
+#!/usr/bin/bash
+#
+# Runs as root on launch and refresh.
+#
+# 1. Install the shared libraries Chrome for Testing links against. Headless
+#    Chrome needs no libgtk-3 / X server, so those are intentionally absent.
+# 2. Export PUPPETEER_EXECUTABLE_PATH workshop-wide so any Puppeteer client
+#    launches the SDK's binary, and disable Puppeteer's own browser download.
+set -euo pipefail
+
+apt-get update
+eatmydata apt-get install \
+    ca-certificates \
+    libnss3 libnspr4 \
+    libatk1.0-0t64 libatk-bridge2.0-0t64 libatspi2.0-0t64 \
+    libcups2t64 libdrm2 libgbm1 libxkbcommon0 \
+    libxcomposite1 libxdamage1 libxfixes3 libxrandr2 \
+    libasound2t64 libpango-1.0-0 libcairo2 fonts-liberation
+
+cat <<EOF >/etc/profile.d/puppeteer-chrome.sh
+export PUPPETEER_EXECUTABLE_PATH="${SDK}/chrome/chrome"
+export PUPPETEER_SKIP_DOWNLOAD=1
+EOF

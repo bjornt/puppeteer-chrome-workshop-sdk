@@ -1,0 +1,35 @@
+name: puppeteer-chrome
+adopt-info: chrome
+build-base: ubuntu@24.04
+summary: Headless Chrome for Testing wired up for Puppeteer
+description: |
+  This SDK provisions a pinned Chrome for Testing build for coding agents and
+  tools that drive a browser through Puppeteer. The Chrome binary is placed
+  where Workshop expects it and PUPPETEER_EXECUTABLE_PATH is exported
+  workshop-wide, so any Puppeteer client launches this exact binary instead of
+  downloading its own. The runtime shared libraries Chrome needs are installed
+  automatically, and Puppeteer's own Chromium download is disabled.
+license: BSD-3-Clause
+platforms:
+  amd64:
+    build-on: [amd64]
+    build-for: [amd64]
+
+parts:
+  chrome:
+    plugin: dump
+    source: .
+    source-type: local
+    build-packages:
+      - unzip
+    override-pull: |
+      VERSION=$(cat "$CRAFT_PROJECT_DIR/VERSION")
+      craftctl set version="$VERSION"
+      URL="https://storage.googleapis.com/chrome-for-testing-public/${VERSION}/linux64/chrome-linux64.zip"
+      curl -fSL --retry 3 "$URL" -o chrome-linux64.zip
+      unzip -q -o chrome-linux64.zip -d "$CRAFT_PART_SRC"
+      rm chrome-linux64.zip
+    organize:
+      chrome-linux64: chrome
+    prime:
+      - chrome
