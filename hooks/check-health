@@ -13,7 +13,7 @@ fi
 
 missing=$(ldd "$BIN" 2>/dev/null | awk '/not found/{print $1}')
 if [ -n "$missing" ]; then
-    workshopctl set-health error "Chrome has unresolved libraries: $(echo $missing)"
+    workshopctl set-health error "Chrome has unresolved libraries: $missing"
     exit 0
 fi
 
