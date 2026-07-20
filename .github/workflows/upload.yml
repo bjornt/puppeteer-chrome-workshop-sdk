@@ -3,11 +3,11 @@ name: Build and Upload SDK
 on:
   push:
     branches:
-      - latest
+      - main
   workflow_dispatch:
     inputs:
       branch:
-        description: "Branch name (e.g., latest)"
+        description: "Branch name (e.g., main)"
         required: true
         type: string
 
@@ -22,6 +22,8 @@ jobs:
       platforms: '["ubuntu@24.04:amd64","ubuntu@26.04:amd64"]'
       platform-flag: "--platform"
       run-tests: true
+      track: "latest"
       risk: "stable"
+      runs-on: '["ubuntu-latest"]'
     secrets:
-      SDKCRAFT_STORE_CREDENTIALS: ${{ secrets.SDKCRAFT_STORE_CREDENTIALS_STAGING }}
+      SDKCRAFT_STORE_CREDENTIALS: ${{ secrets.SDKCRAFT_STORE_CREDENTIALS }}
