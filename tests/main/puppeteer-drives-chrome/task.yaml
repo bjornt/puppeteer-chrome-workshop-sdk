@@ -1,0 +1,23 @@
+summary: Vendored puppeteer launches the seeded Chrome and loads a real page
+
+prepare: |
+  envsubst '${BASE}' <workshop.yaml.in >workshop.yaml
+  workshop launch
+
+restore: |
+  workshop remove || true
+
+execute: |
+  workshop exec -- tee drive-chrome.mjs >/dev/null <<'EOF'
+  import puppeteer from 'puppeteer';
+
+  const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox'] });
+  const page = await browser.newPage();
+  await page.goto('https://example.com');
+  console.log(await page.title());
+  await browser.close();
+  EOF
+  workshop exec -- pptr-node drive-chrome.mjs | MATCH '^Example Domain$'
+
+debug: |
+  workshop exec -- pptr-node drive-chrome.mjs || true

@@ -40,7 +40,8 @@ pptr-node -e "(async()=>{const p=require('puppeteer');const b=await p.launch({he
 ### Prerequisites, project layout
 
 1. No prerequisite SDKs are required. The SDK bundles its own Node.js runtime,
-   so it drives Chrome even in a workshop with no Node.js installed.
+   so it drives Chrome even in a workshop with no Node.js installed. Works on
+   `ubuntu@24.04` and `ubuntu@26.04` bases.
 2. No specific project layout is needed.
 3. On launch the SDK installs Chrome's runtime shared libraries, stages Chrome
    at `$SDK/chrome/chrome`, exports `PUPPETEER_EXECUTABLE_PATH` and puts the

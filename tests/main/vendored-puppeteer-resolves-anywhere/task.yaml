@@ -1,0 +1,19 @@
+summary: The vendored puppeteer package resolves from any directory, not just its own vendor tree
+
+prepare: |
+  envsubst '${BASE}' <workshop.yaml.in >workshop.yaml
+  workshop launch
+
+restore: |
+  workshop remove || true
+
+execute: |
+  workshop exec -- mkdir -p elsewhere
+  workshop exec -- tee elsewhere/resolve.cjs >/dev/null <<'EOF'
+  console.log(require.resolve('puppeteer'));
+  EOF
+  workshop exec -- pptr-node elsewhere/resolve.cjs | MATCH '/vendor/node_modules/puppeteer/'
+
+debug: |
+  workshop exec -- ls -la /node_modules || true
+  workshop exec -- readlink -f /node_modules/puppeteer || true

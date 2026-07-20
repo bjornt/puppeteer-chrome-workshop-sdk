@@ -1,0 +1,17 @@
+project: puppeteer-chrome
+
+path: /home/ubuntu/project
+
+backends:
+  lxd:
+    systems:
+      - ubuntu-24.04:
+          username: ubuntu
+          vm: true
+
+suites:
+  main/:
+    summary: Test the puppeteer-chrome SDK inside workshops with different bases
+    environment:
+      BASE/noble: ubuntu@24.04
+      BASE/resolute: ubuntu@26.04

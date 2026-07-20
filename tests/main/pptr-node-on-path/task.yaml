@@ -1,0 +1,17 @@
+summary: pptr-node and the seeded Chrome are on PATH with PUPPETEER_EXECUTABLE_PATH set
+
+prepare: |
+  envsubst '${BASE}' <workshop.yaml.in >workshop.yaml
+  workshop launch
+
+restore: |
+  workshop remove || true
+
+execute: |
+  workshop exec -- which pptr-node | MATCH "/bin/pptr-node$"
+  workshop exec -- printenv PUPPETEER_EXECUTABLE_PATH | MATCH "/chrome/chrome$"
+  workshop exec -- bash -lc '"$PUPPETEER_EXECUTABLE_PATH" --version' | MATCH "^Google Chrome for Testing"
+
+debug: |
+  workshop exec -- printenv PATH || true
+  workshop exec -- cat /etc/profile.d/puppeteer-chrome.sh || true

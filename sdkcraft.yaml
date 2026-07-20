@@ -1,6 +1,5 @@
 name: puppeteer-chrome
 adopt-info: browser
-build-base: ubuntu@24.04
 summary: Headless Chrome plus Puppeteer for coding agents
 description: |
   This SDK provisions a self-contained, headless browser stack for coding
@@ -14,9 +13,8 @@ description: |
   off the global PATH, so it never conflicts with the node SDK.
 license: BSD-3-Clause
 platforms:
-  amd64:
-    build-on: [amd64]
-    build-for: [amd64]
+  ubuntu@24.04:amd64:
+  ubuntu@26.04:amd64:
 
 parts:
   browser:
