@@ -14,7 +14,9 @@ description: |
 license: BSD-3-Clause
 platforms:
   ubuntu@24.04:amd64:
+  ubuntu@24.04:arm64:
   ubuntu@26.04:amd64:
+  ubuntu@26.04:arm64:
 
 parts:
   browser:
@@ -29,13 +31,31 @@ parts:
       - NODE_VERSION: "24.18.0"
     override-build: |
       set -eu
+
+      case "${CRAFT_TARGET_ARCH}" in
+        amd64)
+          NODE_ARCH="x64"
+          CHROME_ARCH="linux64"
+          CHROME_DIR="chrome-linux64"
+          ;;
+        arm64)
+          NODE_ARCH="arm64"
+          CHROME_ARCH="linux-arm64"
+          CHROME_DIR="chrome-linux-arm64"
+          ;;
+        *)
+          echo "Unsupported architecture: ${CRAFT_TARGET_ARCH}" >&2
+          exit 1
+          ;;
+      esac
+
       VERSION=$(cat "$CRAFT_PROJECT_DIR/VERSION")
       craftctl set version="$VERSION"
       INSTALL="$CRAFT_PART_INSTALL"
 
       # 1. Private Node.js standalone -> $SDK/node (never on global PATH).
       curl -fSL --retry 3 \
-        "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" \
+        "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.xz" \
         -o node.tar.xz
       mkdir -p "$INSTALL/node"
       tar -xJf node.tar.xz -C "$INSTALL/node" --strip-components=1
@@ -59,10 +79,10 @@ parts:
 
       # 4. Fetch that Chrome for Testing build -> $SDK/chrome/chrome.
       curl -fSL --retry 3 \
-        "https://storage.googleapis.com/chrome-for-testing-public/${CHROME_VERSION}/linux64/chrome-linux64.zip" \
+        "https://storage.googleapis.com/chrome-for-testing-public/${CHROME_VERSION}/${CHROME_ARCH}/${CHROME_DIR}.zip" \
         -o chrome.zip
       unzip -q -o chrome.zip -d "$INSTALL"
-      mv "$INSTALL/chrome-linux64" "$INSTALL/chrome"
+      mv "$INSTALL/${CHROME_DIR}" "$INSTALL/chrome"
       rm chrome.zip
 
   wrapper:

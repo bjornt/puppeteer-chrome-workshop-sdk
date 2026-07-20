@@ -12,18 +12,27 @@ on:
         type: string
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ matrix.arch }}-${{ github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
   build-and-upload:
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            platforms: '["ubuntu@24.04:amd64","ubuntu@26.04:amd64"]'
+            runs-on: '["ubuntu-latest"]'
+          - arch: arm64
+            platforms: '["ubuntu@24.04:arm64","ubuntu@26.04:arm64"]'
+            runs-on: '["ubuntu-24.04-arm"]'
     uses: canonical/sdkcraft-actions/.github/workflows/upload.yml@main
     with:
-      platforms: '["ubuntu@24.04:amd64","ubuntu@26.04:amd64"]'
+      platforms: ${{ matrix.platforms }}
       platform-flag: "--platform"
       run-tests: true
       track: "latest"
       risk: "stable"
-      runs-on: '["ubuntu-latest"]'
+      runs-on: ${{ matrix.runs-on }}
     secrets:
       SDKCRAFT_STORE_CREDENTIALS: ${{ secrets.SDKCRAFT_STORE_CREDENTIALS }}
