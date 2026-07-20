@@ -11,6 +11,10 @@ description: |
   vendored puppeteer is resolvable from any project, so a bare workshop with no
   Node.js can drive Chrome out of the box. The private Node.js runtime is kept
   off the global PATH, so it never conflicts with the node SDK.
+
+  Tested with coding agents Oh My Pi, where the built-in browser tool works out
+  of the box, and Claude Code, which drives Puppeteer through the bundled
+  pptr-node binary.
 license: BSD-3-Clause
 platforms:
   ubuntu@24.04:amd64:

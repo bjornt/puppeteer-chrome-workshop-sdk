@@ -35,6 +35,50 @@ pptr-node -e "(async()=>{const p=require('puppeteer');const b=await p.launch({he
 
 ---
 
+## Using with coding agents
+
+Tested with [Oh My Pi](https://omp.sh) and
+[Claude Code](https://docs.anthropic.com/en/docs/claude-code).
+
+### Oh My Pi
+
+Nothing extra is needed. With this SDK in the workshop, Oh My Pi's built-in
+browser tool works out of the box — `PUPPETEER_EXECUTABLE_PATH` and the vendored
+puppeteer are already wired up, so the agent drives the seeded Chrome directly.
+
+### Claude Code
+
+Claude Code has no built-in puppeteer integration, so tell it to drive Chrome
+through this SDK's `pptr-node` binary rather than a bare `node`. `pptr-node`
+resolves the vendored puppeteer and the seeded Chrome without any project-local
+install. For example, instruct it:
+
+> Use the `pptr-node` binary to run Puppeteer scripts; import `puppeteer` and
+> call `puppeteer.launch({ headless: true, args: ['--no-sandbox'] })` with no
+> `executablePath`.
+
+---
+
+## Plugs (resources this SDK consumes)
+
+This SDK doesn't define any plugs. The browser stack is shipped inside the SDK
+and needs no persisted state — the pinned Chrome, Node.js, and puppeteer are
+replaced wholesale on each workshop update.
+
+## Slots (resources this SDK provides)
+
+This SDK doesn't define any slots.
+
+---
+
+## Documentation and guidance
+
+- [Puppeteer documentation](https://pptr.dev/)
+- [Chrome for Testing](https://developer.chrome.com/blog/chrome-for-testing)
+- [Workshop documentation](https://ubuntu.com/workshop/docs/)
+
+---
+
 ## Using the SDK
 
 ### Prerequisites, project layout
@@ -100,26 +144,6 @@ workshop info
 Chrome runs headless; the SDK installs no X or Wayland server. Pass
 `--no-sandbox` in your launch args if your workload runs without user
 namespaces.
-
----
-
-## Plugs (resources this SDK consumes)
-
-This SDK doesn't define any plugs. The browser stack is shipped inside the SDK
-and needs no persisted state — the pinned Chrome, Node.js, and puppeteer are
-replaced wholesale on each workshop update.
-
-## Slots (resources this SDK provides)
-
-This SDK doesn't define any slots.
-
----
-
-## Documentation and guidance
-
-- [Puppeteer documentation](https://pptr.dev/)
-- [Chrome for Testing](https://developer.chrome.com/blog/chrome-for-testing)
-- [Workshop documentation](https://ubuntu.com/workshop/docs/)
 
 ---
 
