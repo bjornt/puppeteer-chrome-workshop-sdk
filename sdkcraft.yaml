@@ -1,14 +1,17 @@
 name: puppeteer-chrome
-adopt-info: chrome
+adopt-info: browser
 build-base: ubuntu@24.04
-summary: Headless Chrome for Testing wired up for Puppeteer
+summary: Headless Chrome plus Puppeteer for coding agents
 description: |
-  This SDK provisions a pinned Chrome for Testing build for coding agents and
-  tools that drive a browser through Puppeteer. The Chrome binary is placed
-  where Workshop expects it and PUPPETEER_EXECUTABLE_PATH is exported
-  workshop-wide, so any Puppeteer client launches this exact binary instead of
-  downloading its own. The runtime shared libraries Chrome needs are installed
-  automatically, and Puppeteer's own Chromium download is disabled.
+  This SDK provisions a self-contained, headless browser stack for coding
+  agents and tools that drive Chrome through Puppeteer. It ships a pinned
+  Chrome for Testing build, a private Node.js runtime, and the full puppeteer
+  package vendored against that exact Chrome build. Puppeteer is the source of
+  truth: the Chrome version is derived from the puppeteer release, so the two
+  never drift. PUPPETEER_EXECUTABLE_PATH is exported workshop-wide and the
+  vendored puppeteer is resolvable from any project, so a bare workshop with no
+  Node.js can drive Chrome out of the box. The private Node.js runtime is kept
+  off the global PATH, so it never conflicts with the node SDK.
 license: BSD-3-Clause
 platforms:
   amd64:
@@ -16,20 +19,59 @@ platforms:
     build-for: [amd64]
 
 parts:
-  chrome:
-    plugin: dump
-    source: .
-    source-type: local
+  browser:
+    plugin: nil
     build-packages:
+      - ca-certificates
+      - curl
       - unzip
-    override-pull: |
+      - xz-utils
+    build-environment:
+      # Private Node.js runtime. Renovate-tracked (node-version datasource).
+      - NODE_VERSION: "24.18.0"
+    override-build: |
+      set -eu
       VERSION=$(cat "$CRAFT_PROJECT_DIR/VERSION")
       craftctl set version="$VERSION"
-      URL="https://storage.googleapis.com/chrome-for-testing-public/${VERSION}/linux64/chrome-linux64.zip"
-      curl -fSL --retry 3 "$URL" -o chrome-linux64.zip
-      unzip -q -o chrome-linux64.zip -d "$CRAFT_PART_SRC"
-      rm chrome-linux64.zip
+      INSTALL="$CRAFT_PART_INSTALL"
+
+      # 1. Private Node.js standalone -> $SDK/node (never on global PATH).
+      curl -fSL --retry 3 \
+        "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" \
+        -o node.tar.xz
+      mkdir -p "$INSTALL/node"
+      tar -xJf node.tar.xz -C "$INSTALL/node" --strip-components=1
+      rm node.tar.xz
+      export PATH="$INSTALL/node/bin:$PATH"
+
+      # 2. Vendor the full puppeteer package with no browser download.
+      mkdir -p "$INSTALL/vendor"
+      (
+        cd "$INSTALL/vendor"
+        export PUPPETEER_SKIP_DOWNLOAD=1
+        npm init -y >/dev/null
+        npm install "puppeteer@${VERSION}" --no-audit --no-fund --loglevel=error
+      )
+
+      # 3. Derive the exact Chrome build this puppeteer release pins.
+      REV="$INSTALL/vendor/node_modules/puppeteer-core/lib/puppeteer/revisions.js"
+      CHROME_VERSION=$(grep -oE "chrome: '[0-9.]+'" "$REV" | grep -oE "[0-9.]+" | head -1)
+      [ -n "$CHROME_VERSION" ] || { echo "could not derive Chrome version from $REV" >&2; exit 1; }
+      echo "puppeteer $VERSION pins Chrome $CHROME_VERSION"
+
+      # 4. Fetch that Chrome for Testing build -> $SDK/chrome/chrome.
+      curl -fSL --retry 3 \
+        "https://storage.googleapis.com/chrome-for-testing-public/${CHROME_VERSION}/linux64/chrome-linux64.zip" \
+        -o chrome.zip
+      unzip -q -o chrome.zip -d "$INSTALL"
+      mv "$INSTALL/chrome-linux64" "$INSTALL/chrome"
+      rm chrome.zip
+
+  wrapper:
+    plugin: dump
+    source: bin
+    source-type: local
     organize:
-      chrome-linux64: chrome
+      pptr-node: bin/pptr-node
     prime:
-      - chrome
+      - bin/pptr-node

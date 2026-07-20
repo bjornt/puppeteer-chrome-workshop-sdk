@@ -1,8 +1,9 @@
 #!/usr/bin/bash
 #
-# Runs as root after setup. Confirms the seeded Chrome binary launches with all
-# its shared libraries resolved; a missing library surfaces here rather than on
-# the first browser call.
+# Runs as root after setup. Confirms the whole stack works end to end: Chrome's
+# libraries resolve and the vendored puppeteer can launch the seeded Chrome
+# through the pptr-node wrapper. A missing library or version skew surfaces here
+# rather than on the first browser call.
 BIN="${SDK}/chrome/chrome"
 
 if [ ! -x "$BIN" ]; then
@@ -16,10 +17,12 @@ if [ -n "$missing" ]; then
     exit 0
 fi
 
-if ! version=$("$BIN" --version 2>&1); then
-    workshopctl set-health error "Chrome failed to launch: $version"
+# Drive Chrome through the vendored puppeteer, exactly as a consumer would.
+if ! out=$(sudo -u workshop --login "${SDK}/bin/pptr-node" -e \
+    "(async()=>{const p=require('puppeteer');const b=await p.launch({headless:true,args:['--no-sandbox']});const v=await b.version();await b.close();process.stdout.write(v);})().catch(e=>{console.error(e.message);process.exit(1);})" 2>&1); then
+    workshopctl set-health error "puppeteer failed to launch Chrome: $out"
     exit 0
 fi
 
-echo -n "PUPPETEER_EXECUTABLE_PATH=$BIN ($version)"
+echo -n "puppeteer drives $out via \$PUPPETEER_EXECUTABLE_PATH=$BIN"
 workshopctl set-health okay

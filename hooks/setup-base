@@ -4,8 +4,13 @@
 #
 # 1. Install the shared libraries Chrome for Testing links against. Headless
 #    Chrome needs no libgtk-3 / X server, so those are intentionally absent.
-# 2. Export PUPPETEER_EXECUTABLE_PATH workshop-wide so any Puppeteer client
-#    launches the SDK's binary, and disable Puppeteer's own browser download.
+# 2. Export PUPPETEER_EXECUTABLE_PATH workshop-wide and put the pptr-node
+#    wrapper on PATH.
+# 3. Make the vendored puppeteer resolvable from any project via a root-level
+#    node_modules symlink. Node's ESM resolver ignores NODE_PATH and global
+#    dirs, but walks node_modules up to the filesystem root, so /node_modules
+#    satisfies both `import` and `require` from any working directory. A
+#    project-local `npm install puppeteer` still shadows it.
 set -euo pipefail
 
 apt-get update
@@ -20,4 +25,8 @@ eatmydata apt-get install \
 cat <<EOF >/etc/profile.d/puppeteer-chrome.sh
 export PUPPETEER_EXECUTABLE_PATH="${SDK}/chrome/chrome"
 export PUPPETEER_SKIP_DOWNLOAD=1
+export PATH="${SDK}/bin:\$PATH"
 EOF
+
+mkdir -p /node_modules
+ln -sfn "${SDK}/vendor/node_modules/puppeteer" /node_modules/puppeteer

@@ -1,0 +1,15 @@
+#!/usr/bin/bash
+#
+# Runs the SDK's private Node.js with the vendored puppeteer resolvable and the
+# seeded Chrome wired up. Use it anywhere you would use `node`:
+#
+#   pptr-node script.mjs
+#   pptr-node -e "import('puppeteer').then(...)"
+#
+# It resolves its own install directory, so it works regardless of where the
+# SDK is mounted. An externally set PUPPETEER_EXECUTABLE_PATH or NODE_PATH is
+# preserved and extended, never overwritten.
+here="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+export PUPPETEER_EXECUTABLE_PATH="${PUPPETEER_EXECUTABLE_PATH:-$here/chrome/chrome}"
+export NODE_PATH="$here/vendor/node_modules${NODE_PATH:+:$NODE_PATH}"
+exec "$here/node/bin/node" "$@"

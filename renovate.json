@@ -2,30 +2,34 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "enabledManagers": ["custom.regex"],
-  "customDatasources": {
-    "chrome-for-testing": {
-      "defaultRegistryUrlTemplate": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
-      "format": "json",
-      "transformTemplates": [
-        "{ \"releases\": [ { \"version\": channels.Stable.version } ] }"
-      ]
-    }
-  },
   "customManagers": [
     {
       "customType": "regex",
       "managerFilePatterns": ["/^VERSION$/"],
       "matchStrings": ["(?<currentValue>[0-9.]+)"],
-      "depNameTemplate": "chrome-for-testing",
-      "datasourceTemplate": "custom.chrome-for-testing",
-      "versioningTemplate": "loose"
+      "depNameTemplate": "puppeteer",
+      "datasourceTemplate": "npm",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^sdkcraft.yaml$/"],
+      "matchStrings": ["NODE_VERSION:\\s*\"(?<currentValue>[0-9.]+)\""],
+      "depNameTemplate": "node",
+      "datasourceTemplate": "node-version",
+      "versioningTemplate": "node"
     }
   ],
   "baseBranchPatterns": ["latest"],
   "packageRules": [
     {
-      "matchPackageNames": ["chrome-for-testing"],
+      "matchPackageNames": ["puppeteer", "node"],
       "matchBaseBranches": ["latest"]
+    },
+    {
+      "matchPackageNames": ["node"],
+      "matchBaseBranches": ["latest"],
+      "allowedVersions": "/^24\\./"
     }
   ]
 }

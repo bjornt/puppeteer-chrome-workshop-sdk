@@ -1,11 +1,14 @@
 # Puppeteer Chrome SDK for Workshop
 
-This SDK provisions a pinned [Chrome for Testing](https://developer.chrome.com/blog/chrome-for-testing)
-build for coding agents and tools that drive a browser through
-[Puppeteer](https://pptr.dev/). The Chrome binary is placed where Workshop
-expects it, `PUPPETEER_EXECUTABLE_PATH` is exported workshop-wide, and
-Puppeteer's own Chromium download is disabled — so any Puppeteer client
-launches this exact headless binary instead of fetching its own.
+This SDK provisions a self-contained, headless browser stack for coding agents
+and tools that drive Chrome through [Puppeteer](https://pptr.dev/). It ships a
+pinned [Chrome for Testing](https://developer.chrome.com/blog/chrome-for-testing)
+build, a private Node.js runtime, and the full `puppeteer` package vendored
+against that exact Chrome build. Puppeteer is the source of truth — the Chrome
+version is derived from the puppeteer release, so the two never drift.
+`PUPPETEER_EXECUTABLE_PATH` is exported workshop-wide and the vendored puppeteer
+is resolvable from any project, so a bare workshop with no Node.js installed can
+drive Chrome out of the box.
 
 ---
 
@@ -22,8 +25,13 @@ sdks:
     channel: latest/stable
 ```
 
-Launch this workshop and any Puppeteer-based tool inside it drives the seeded
-headless Chrome with no additional configuration.
+Launch this workshop and drive Chrome immediately, with no Node.js or npm
+install of your own:
+
+```bash
+workshop shell
+pptr-node -e "(async()=>{const p=require('puppeteer');const b=await p.launch({headless:true,args:['--no-sandbox']});const pg=await b.newPage();await pg.goto('https://example.com');console.log(await pg.title());await b.close();})()"
+```
 
 ---
 
@@ -31,25 +39,46 @@ headless Chrome with no additional configuration.
 
 ### Prerequisites, project layout
 
-1. No prerequisite SDKs are required.
+1. No prerequisite SDKs are required. The SDK bundles its own Node.js runtime,
+   so it drives Chrome even in a workshop with no Node.js installed.
 2. No specific project layout is needed.
-3. On launch the SDK installs Chrome's runtime shared libraries, exports
-   `PUPPETEER_EXECUTABLE_PATH` and `PUPPETEER_SKIP_DOWNLOAD` through
-   `/etc/profile.d`, and stages the Chrome binary at `$SDK/chrome/chrome`.
+3. On launch the SDK installs Chrome's runtime shared libraries, stages Chrome
+   at `$SDK/chrome/chrome`, exports `PUPPETEER_EXECUTABLE_PATH` and puts the
+   `pptr-node` wrapper on `PATH`, and links the vendored puppeteer into
+   `/node_modules` so `import`/`require` resolve it from any directory.
 
-### Driving Chrome with Puppeteer
+### Driving Chrome — bundled runtime
 
-Puppeteer reads `PUPPETEER_EXECUTABLE_PATH` from the environment, so no launch
-options are needed:
+`pptr-node` is the SDK's private Node.js with puppeteer resolvable and Chrome
+wired up. Use it anywhere you would use `node`:
 
 ```bash
 workshop shell
-node -e "const p=require('puppeteer-core');(async()=>{const b=await p.launch({headless:true});const pg=await b.newPage();await pg.goto('https://example.com');console.log(await pg.title());await b.close();})()"
+pptr-node my-script.mjs        # ESM, import puppeteer from 'puppeteer'
+pptr-node my-script.js         # CommonJS, require('puppeteer')
 ```
 
-Chrome runs headless; the SDK does not install an X or Wayland server. Pass
-`--no-sandbox` in your launch args if your workload runs without user
-namespaces.
+`puppeteer.launch()` needs no `executablePath` — it reads
+`PUPPETEER_EXECUTABLE_PATH` and launches the seeded Chrome. Use the full
+`puppeteer` package, not `puppeteer-core`; only the former honors that
+variable.
+
+### Driving Chrome — your own Node.js
+
+If the [node SDK](https://ubuntu.com/workshop) (or any other Node.js) is also in
+the workshop, its `node` stays on the global `PATH`; this SDK's private runtime
+never shadows it. The vendored puppeteer is still resolvable, because
+`/node_modules/puppeteer` is on Node's module resolution path from any
+directory:
+
+```bash
+workshop shell
+node my-script.mjs             # global node, resolves the vendored puppeteer
+```
+
+To use a different puppeteer version, `npm install puppeteer` in your project —
+a project-local `node_modules` shadows the SDK's copy. Point it at the SDK's
+Chrome by leaving `PUPPETEER_EXECUTABLE_PATH` set, or override it explicitly.
 
 ### Verify from the command line
 
@@ -57,21 +86,26 @@ namespaces.
 workshop shell
 echo "$PUPPETEER_EXECUTABLE_PATH"
 "$PUPPETEER_EXECUTABLE_PATH" --version
+pptr-node -e "(async()=>{const b=await require('puppeteer').launch({headless:true,args:['--no-sandbox']});console.log(await b.version());await b.close();})()"
 ```
 
-Workshop health also reports the resolved binary and Chrome version:
+Workshop health also drives Chrome through puppeteer and reports the result:
 
 ```bash
 workshop info
 ```
 
+Chrome runs headless; the SDK installs no X or Wayland server. Pass
+`--no-sandbox` in your launch args if your workload runs without user
+namespaces.
+
 ---
 
 ## Plugs (resources this SDK consumes)
 
-This SDK doesn't define any plugs. The Chrome binary is shipped inside the SDK
-and does not require persisted state — the pinned build is replaced wholesale
-on each workshop update.
+This SDK doesn't define any plugs. The browser stack is shipped inside the SDK
+and needs no persisted state — the pinned Chrome, Node.js, and puppeteer are
+replaced wholesale on each workshop update.
 
 ## Slots (resources this SDK provides)
 
@@ -81,8 +115,8 @@ This SDK doesn't define any slots.
 
 ## Documentation and guidance
 
-- [Chrome for Testing](https://developer.chrome.com/blog/chrome-for-testing)
 - [Puppeteer documentation](https://pptr.dev/)
+- [Chrome for Testing](https://developer.chrome.com/blog/chrome-for-testing)
 - [Workshop documentation](https://ubuntu.com/workshop/docs/)
 
 ---
@@ -115,5 +149,7 @@ Copyright 2026 Canonical Ltd.
 
 This SDK is licensed under the BSD-3-Clause license.
 
+Puppeteer is licensed under the
+[Apache-2.0 license](https://github.com/puppeteer/puppeteer/blob/main/LICENSE).
 Chrome for Testing is distributed by Google under the
 [Google Chrome Terms of Service](https://www.google.com/chrome/terms/).
